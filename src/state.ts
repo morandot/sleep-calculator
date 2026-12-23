@@ -1,114 +1,114 @@
-import type { ViewMode, Theme, TimeFormat } from './types';
-import { getLanguage, setLanguage, updateDOMStrings } from './i18n';
-import type { Language } from './types';
+import type { Theme, TimeFormat } from './types';
 
 type Listener = () => void;
 
-const listeners: Set<Listener> = new Set();
+const listeners = new Set<Listener>();
+const STORAGE_THEME = 'preferred-theme';
+const STORAGE_TIME_FORMAT = 'preferred-time-format';
+const THEME_COLORS: Record<Theme, string> = { light: '#FDFDFD', dark: '#0A0A0A' };
 
-let currentView: ViewMode = 'input';
 let currentTheme: Theme | null = null;
 let currentTimeFormat: TimeFormat | null = null;
+let watchingSystemTheme = false;
+
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage can be blocked (private mode, cookies disabled); the app still works.
+  }
+}
+
+function prefersDark(): boolean {
+  return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+}
 
 function getInitialTheme(): Theme {
-  const stored = localStorage.getItem('preferred-theme');
+  const stored = readStorage(STORAGE_THEME);
   if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return prefersDark() ? 'dark' : 'light';
 }
 
 function getInitialTimeFormat(): TimeFormat {
-  const stored = localStorage.getItem('preferred-time-format');
+  const stored = readStorage(STORAGE_TIME_FORMAT);
   if (stored === '12h' || stored === '24h') return stored;
-  // Auto-detect from locale
   try {
-    const hourCycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions()
-      .hourCycle;
+    const hourCycle = new Intl.DateTimeFormat(undefined, {
+      hour: 'numeric',
+    }).resolvedOptions().hourCycle;
     if (hourCycle === 'h23' || hourCycle === 'h24') return '24h';
   } catch {
-    // Intl not available — fall back to 12h
+    // Intl unavailable — fall back to 12h.
   }
   return '12h';
 }
 
-function ensureTheme(): Theme {
-  if (currentTheme === null) {
-    currentTheme = getInitialTheme();
-  }
-  return currentTheme;
-}
-
-function ensureTimeFormat(): TimeFormat {
-  if (currentTimeFormat === null) {
-    currentTimeFormat = getInitialTimeFormat();
-  }
-  return currentTimeFormat;
-}
-
 function notify(): void {
-  listeners.forEach((fn) => fn());
+  listeners.forEach((listener) => listener());
 }
 
-export function subscribe(fn: Listener): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
-export function getView(): ViewMode {
-  return currentView;
-}
-
-export function setView(view: ViewMode): void {
-  if (currentView === view) return;
-  currentView = view;
-  notify();
+export function subscribe(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export function getTheme(): Theme {
-  return ensureTheme();
+  if (currentTheme === null) currentTheme = getInitialTheme();
+  return currentTheme;
+}
+
+export function applyTheme(theme: Theme): void {
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
 }
 
 export function setTheme(theme: Theme): void {
   currentTheme = theme;
-  localStorage.setItem('preferred-theme', theme);
+  writeStorage(STORAGE_THEME, theme);
   applyTheme(theme);
   notify();
 }
 
 export function toggleTheme(): void {
-  setTheme(ensureTheme() === 'dark' ? 'light' : 'dark');
+  setTheme(getTheme() === 'dark' ? 'light' : 'dark');
 }
 
-export function applyTheme(theme: Theme): void {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
-}
-
-export function switchLanguage(lang: Language): void {
-  setLanguage(lang);
-  updateDOMStrings();
-  notify();
-}
-
-export function getCurrentLanguage(): Language {
-  return getLanguage();
-}
-
-/**
- * Initialize theme on page load (call before DOM visible).
- */
+/** Applies the stored/system theme and follows later OS changes. */
 export function initTheme(): void {
-  applyTheme(ensureTheme());
+  applyTheme(getTheme());
+  if (watchingSystemTheme) return;
+
+  const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+  if (!media) return;
+  watchingSystemTheme = true;
+
+  media.addEventListener('change', (event) => {
+    if (readStorage(STORAGE_THEME)) return;
+    currentTheme = event.matches ? 'dark' : 'light';
+    applyTheme(currentTheme);
+    notify();
+  });
 }
 
 export function getTimeFormat(): TimeFormat {
-  return ensureTimeFormat();
+  if (currentTimeFormat === null) currentTimeFormat = getInitialTimeFormat();
+  return currentTimeFormat;
 }
 
 export function setTimeFormat(format: TimeFormat): void {
   currentTimeFormat = format;
-  localStorage.setItem('preferred-time-format', format);
+  writeStorage(STORAGE_TIME_FORMAT, format);
   notify();
 }
 
 export function toggleTimeFormat(): void {
-  setTimeFormat(ensureTimeFormat() === '12h' ? '24h' : '12h');
+  setTimeFormat(getTimeFormat() === '12h' ? '24h' : '12h');
 }

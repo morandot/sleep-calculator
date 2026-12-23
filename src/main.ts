@@ -1,24 +1,24 @@
 import './style.css';
-import { updateDOMStrings } from './i18n';
-import { initTheme } from './state';
 import { initApp } from './app';
+import { initTheme } from './state';
 
-// Apply theme before first paint to prevent flash
-initTheme();
-updateDOMStrings();
-
-function start(): void {
-  initApp();
-  // Small delay to ensure CSS transitions apply after initial render
-  requestAnimationFrame(() => {
-    document.body.classList.add('ready');
+function registerServiceWorker(): void {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Offline support is an enhancement; failures must not break the app.
+    });
   });
 }
 
-// DOMContentLoaded may have already fired by the time this module loads,
-// because <script type="module"> is deferred by spec.
+function start(): void {
+  initTheme();
+  initApp();
+  registerServiceWorker();
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', start);
+  document.addEventListener('DOMContentLoaded', start, { once: true });
 } else {
   start();
 }
