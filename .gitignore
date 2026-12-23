@@ -8,3 +8,12 @@ CLAUDE.md
 /plans/
 .vercel
 .env*
+
+# Generated at build time by scripts/generate-pages.mjs
+/index.html
+/zh/
+/zh-TW/
+/ja/
+/ko/
+/es/
+/public/sitemap.xml

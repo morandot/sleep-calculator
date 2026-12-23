@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="{{htmlLang}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{pageTitle}}</title>
+    <meta name="description" content="{{metaDescription}}" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FDFDFD" />
+    <link rel="canonical" href="{{canonical}}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <link rel="alternate" hreflang="x-default" href="{{origin}}/" />
+    {{hreflangLinks}}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{t:title}}" />
+    <meta property="og:url" content="{{canonical}}" />
+    <meta property="og:title" content="{{pageTitle}}" />
+    <meta property="og:description" content="{{metaDescription}}" />
+    <meta property="og:image" content="{{origin}}/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{t:title}}" />
+    <meta property="og:locale" content="{{ogLocale}}" />
+    {{ogLocaleAlternates}}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{pageTitle}}" />
+    <meta name="twitter:description" content="{{metaDescription}}" />
+    <meta name="twitter:image" content="{{origin}}/og.png" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-180x180.png" />
+
+    <script type="application/ld+json">
+      {{jsonLd}}
+    </script>
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{{t:skipToContent}}</a>
+
+    <header class="header-bar">
+      <div class="header-inner">
+        <a class="brand" href="{{path}}" hreflang="{{htmlLang}}">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span>{{t:title}}</span>
+        </a>
+
+        <div class="header-actions">
+          <button id="time-format-toggle" class="control" type="button" aria-label="{{t:to24h}}">
+            {{t:format12h}}
+          </button>
+
+          <button
+            id="theme-toggle"
+            class="control control-icon"
+            type="button"
+            aria-label="{{t:themeDark}}"
+          >
+            <svg
+              id="sun-icon"
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg
+              id="moon-icon"
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <nav class="lang" aria-label="{{t:langLabel}}">
+            <button
+              id="lang-trigger"
+              class="control lang-trigger"
+              type="button"
+              aria-expanded="false"
+              aria-controls="lang-menu"
+            >
+              <span>{{shortLabel}}</span>
+              <svg
+                id="lang-chevron"
+                class="icon icon-chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <ul id="lang-menu" class="lang-menu" hidden>
+              {{langMenu}}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="hero">
+        <h1>{{t:title}}</h1>
+        <p>{{t:subtitle}}</p>
+      </div>
+
+      <div class="main-card">
+        <div class="views">
+          <form id="wake-form" class="view">
+            <label class="field-label" for="wakeTime">{{t:whenToWake}}</label>
+            <input
+              id="wakeTime"
+              class="time-input"
+              type="time"
+              name="wake"
+              required
+              autocomplete="off"
+            />
+
+            <div class="form-actions">
+              <button class="btn-primary" type="submit">{{t:calculateBtn}}</button>
+              <div class="or-row">
+                <span class="divider"></span>
+                <span class="or-label">{{t:or}}</span>
+                <span class="divider"></span>
+              </div>
+              <button id="nowSleepBtn" class="btn-secondary" type="button">
+                {{t:goingToBedNow}}
+              </button>
+            </div>
+          </form>
+
+          <section id="result-view" class="view" aria-labelledby="resultTitle" hidden inert>
+            <h2 id="resultTitle" class="result-title" tabindex="-1"></h2>
+            <p id="resultNote" class="result-note" hidden></p>
+            <ul id="resultList" class="result-list" aria-live="polite"></ul>
+            <button id="backBtn" class="btn-secondary result-back" type="button">
+              {{t:backBtn}}
+            </button>
+          </section>
+        </div>
+      </div>
+
+      <section class="info">
+        <p><strong>{{t:scienceLabel}}</strong>: {{t:scienceText}}</p>
+      </section>
+
+      <section class="faq">
+        <h2>{{t:faqTitle}}</h2>
+        <details>
+          <summary>{{t:faq1q}}</summary>
+          <p>{{t:faq1a}}</p>
+        </details>
+        <details>
+          <summary>{{t:faq2q}}</summary>
+          <p>{{t:faq2a}}</p>
+        </details>
+        <details>
+          <summary>{{t:faq3q}}</summary>
+          <p>{{t:faq3a}}</p>
+        </details>
+      </section>
+
+      <p class="disclaimer">{{t:disclaimer}}</p>
+    </main>
+
+    <footer class="footer">
+      <a href="https://www.nopress.net" target="_blank" rel="noopener noreferrer">{{t:footer}}</a>
+    </footer>
+
+    <noscript>
+      <p class="noscript">{{t:noscript}}</p>
+    </noscript>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

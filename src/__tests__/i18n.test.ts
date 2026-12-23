@@ -1,126 +1,88 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { getLanguage, setLanguage, t, SUPPORTED_LANGUAGES, type TranslationKey } from '../i18n';
-import type { Language } from '../types';
+import { afterEach, describe, expect, it } from 'vitest';
+import data from '../translations.json';
+import { DEFAULT_LANGUAGE, LANGUAGES, getLanguage, getLanguageMeta, interpolate, t } from '../i18n';
 
-// Mock localStorage
-const localStorageMock = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => {
-      store[key] = value;
-    },
-    removeItem: (key: string) => {
-      delete store[key];
-    },
-    clear: () => {
-      store = {};
-    },
-  };
-})();
+afterEach(() => {
+  document.documentElement.lang = 'en';
+});
 
-Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock });
+describe('translation data', () => {
+  it('defines the same keys for every language', () => {
+    const expected = Object.keys(data.translations.en).sort();
+    expect(expected.length).toBeGreaterThan(30);
 
-const ALL_KEYS: TranslationKey[] = [
-  'pageTitle',
-  'metaDescription',
-  'title',
-  'subtitle',
-  'whenToWake',
-  'calculateBtn',
-  'goingToBedNow',
-  'backBtn',
-  'suggestedBedtimes',
-  'suggestedWakeTimes',
-  'cycles',
-  'scienceLabel',
-  'scienceText',
-  'or',
-  'footer',
-  'langLabel',
-];
+    for (const language of LANGUAGES) {
+      expect(Object.keys(data.translations[language.code]).sort()).toEqual(expected);
+    }
+  });
 
-describe('SUPPORTED_LANGUAGES', () => {
-  it('contains all 6 languages', () => {
-    expect(SUPPORTED_LANGUAGES).toHaveLength(6);
-    const codes = SUPPORTED_LANGUAGES.map((l) => l.code);
-    expect(codes).toEqual(['en', 'zh', 'zh-TW', 'ja', 'ko', 'es']);
+  it('has unique routing metadata', () => {
+    for (const key of ['code', 'path', 'htmlLang', 'ogLocale'] as const) {
+      const values = LANGUAGES.map((language) => language[key]);
+      expect(new Set(values).size).toBe(LANGUAGES.length);
+    }
+  });
+
+  it('covers six languages', () => {
+    expect(LANGUAGES.map((language) => language.code)).toEqual([
+      'en',
+      'zh',
+      'zh-TW',
+      'ja',
+      'ko',
+      'es',
+    ]);
   });
 });
 
 describe('getLanguage', () => {
-  beforeEach(() => {
-    localStorageMock.clear();
+  it('reads the prerendered <html lang>', () => {
+    document.documentElement.lang = 'zh-CN';
+    expect(getLanguage()).toBe('zh');
+
+    document.documentElement.lang = 'zh-TW';
+    expect(getLanguage()).toBe('zh-TW');
   });
 
-  it('returns "en" by default when no stored preference', () => {
-    const lang = getLanguage();
-    expect(SUPPORTED_LANGUAGES.map((l) => l.code)).toContain(lang);
-  });
+  it('falls back to the default language', () => {
+    document.documentElement.lang = '';
+    expect(getLanguage()).toBe(DEFAULT_LANGUAGE);
 
-  it('returns stored language when preference exists', () => {
-    localStorageMock.setItem('preferred-lang', 'ja');
-    expect(getLanguage()).toBe('ja');
-  });
-
-  it('ignores invalid stored values', () => {
-    localStorageMock.setItem('preferred-lang', 'fr');
-    const lang = getLanguage();
-    expect(SUPPORTED_LANGUAGES.map((l) => l.code)).toContain(lang);
-  });
-});
-
-describe('setLanguage', () => {
-  beforeEach(() => {
-    localStorageMock.clear();
-  });
-
-  it('persists language to localStorage', () => {
-    setLanguage('ko');
-    expect(localStorageMock.getItem('preferred-lang')).toBe('ko');
-  });
-
-  it('updates getLanguage return value for each language', () => {
-    for (const { code } of SUPPORTED_LANGUAGES) {
-      setLanguage(code);
-      expect(getLanguage()).toBe(code);
-    }
+    document.documentElement.lang = 'pt-BR';
+    expect(getLanguage()).toBe(DEFAULT_LANGUAGE);
   });
 });
 
 describe('t', () => {
-  it('returns a string for every valid key in every language', () => {
-    for (const { code } of SUPPORTED_LANGUAGES) {
-      setLanguage(code);
-      for (const key of ALL_KEYS) {
-        const val = t(key);
-        expect(typeof val, `${code}.${key} should be string`).toBe('string');
-        expect(val.length, `${code}.${key} should not be empty`).toBeGreaterThan(0);
-      }
-    }
+  it('returns strings for the active language', () => {
+    document.documentElement.lang = 'en';
+    expect(t('title')).toBe('Sleep Calculator');
+
+    document.documentElement.lang = 'zh-CN';
+    expect(t('title')).toBe('睡眠周期计算器');
   });
 
-  it('titles differ across languages', () => {
-    const titles = SUPPORTED_LANGUAGES.map(({ code }) => {
-      setLanguage(code);
-      return t('title');
+  it('interpolates named parameters', () => {
+    document.documentElement.lang = 'en';
+    expect(t('cycles', { count: 5 })).toBe('5 cycles');
+    expect(interpolate('{hours} h {minutes} min', { hours: 7, minutes: 30 })).toBe('7 h 30 min');
+  });
+
+  it('leaves unknown placeholders untouched', () => {
+    expect(interpolate('{known} {unknown}', { known: 'ok' })).toBe('ok {unknown}');
+  });
+});
+
+describe('getLanguageMeta', () => {
+  it('exposes routing metadata', () => {
+    expect(getLanguageMeta('zh-TW')).toMatchObject({
+      path: '/zh-TW/',
+      htmlLang: 'zh-TW',
+      ogLocale: 'zh_TW',
     });
-    // All titles should be unique (en, zh, zh-TW, ja, ko, es are all different)
-    expect(new Set(titles).size).toBe(SUPPORTED_LANGUAGES.length);
   });
 
-  it('langLabel returns short language name for each language', () => {
-    const expected: Record<Language, string> = {
-      en: 'EN',
-      zh: '简体',
-      'zh-TW': '繁體',
-      ja: '日本語',
-      ko: '한국어',
-      es: 'ES',
-    };
-    for (const [code, label] of Object.entries(expected)) {
-      setLanguage(code as Language);
-      expect(t('langLabel')).toBe(label);
-    }
+  it('rejects unsupported languages', () => {
+    expect(() => getLanguageMeta('xx' as never)).toThrowError('Unsupported language: xx');
   });
 });
