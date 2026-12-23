@@ -14,7 +14,7 @@ export default [
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       // Allow single-letter loop counters (CLAUDE.md convention)
-      'id-length': ['warn', { min: 2, exceptions: ['i', 'j', 'k', 'x', 'y'] }],
+      'id-length': ['warn', { min: 2, exceptions: ['i', 'j', 'k', 'x', 'y', 't'] }],
     },
   },
   {
